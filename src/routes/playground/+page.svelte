@@ -1,278 +1,233 @@
+<!--
+SPDX-FileCopyrightText: 2026 Farhan Kurnia Pratama
+
+SPDX-License-Identifier: MIT OR Apache-2.0
+-->
+
 <script lang="ts">
-  import { onMount } from "svelte";
-  import samples from "#lib/generated/samples.json";
-  import content from "#lib/content/examples.json";
+    import PlaygroundShell from '@farhnkrnapratma/docs-ui/layout/PlaygroundShell.svelte';
+    import CodeEditor from '@mdrs/editor/CodeEditor.svelte';
+    import { onMount } from 'svelte';
+    import Brand from '#lib/Brand.svelte';
+    import { encodeSource, type Failure, type Rendered, runRender, sharedSource } from '#lib/playground.ts';
+    import { pageTitle, siteName, siteUrl } from '#lib/site.ts';
+    import example from '../../../content/playground.mmd?raw';
+    import samples from '../../../content/samples.json';
 
-  type Lazy = typeof import("@farhnkrnapratma/pelers/lazy");
-  type Failure = {
-    message: string;
-    line?: number;
-    column?: number;
-    snippet?: string;
-  };
+    type Engine = { render: (source: string, options: object) => Rendered };
 
-  const sampleTypes = Object.keys(samples) as (keyof typeof samples)[];
+    const sampleTypes = Object.keys(samples);
 
-  let engine = $state<Lazy>();
-  let loadError = $state("");
-  let source = $state(content.playgroundExample);
-  let sample = $state("");
-  let fontSize = $state(16);
-  let maxWidth = $state(0);
-  let padding = $state(8);
-  let autoDirection = $state(false);
-  let dark = $state(false);
-  let svg = $state("");
-  let summary = $state("");
-  let failure = $state<Failure | null>(null);
-  let notice = $state("");
+    let engine = $state<Engine>();
+    let loadError = $state('');
+    let code = $state(example.trimEnd());
+    let sample = $state('');
+    let fontSize = $state(16);
+    let maxWidth = $state(0);
+    let padding = $state(8);
+    let autoDirection = $state(false);
+    let svg = $state('');
+    let summary = $state('');
+    let failure = $state<Failure | null>(null);
+    let notice = $state('');
 
-  const encode = (text: string): string => {
-    let binary = "";
-    for (const byte of new TextEncoder().encode(text)) {
-      binary += String.fromCharCode(byte);
+    onMount(() => {
+        try {
+            code = sharedSource(location.hash) ?? code;
+        } catch {
+            notice = 'The shared link could not be read.';
+        }
+        import('@farhnkrnapratma/pelers/lazy')
+            .then(async lib => {
+                await lib.load();
+                engine = lib as unknown as Engine;
+            })
+            .catch((error: unknown) => {
+                loadError = error instanceof Error ? error.message : String(error);
+            });
+    });
+
+    $effect(() => {
+        const lib = engine;
+        if (!lib) return;
+        const text = code;
+        const options = { fontSize, padding, maxWidth, autoDirection };
+        const timer = setTimeout(() => {
+            const outcome = runRender(lib.render, text, options);
+            if (outcome.ok) {
+                svg = outcome.svg;
+                summary = outcome.summary;
+                failure = null;
+            } else {
+                failure = outcome.failure;
+            }
+            history.replaceState(history.state, '', `#code=${encodeSource(text)}`);
+        }, 120);
+        return () => clearTimeout(timer);
+    });
+
+    function pickSample() {
+        if (sample) code = samples[sample as keyof typeof samples];
     }
-    return btoa(binary)
-      .replace(/\+/g, "-")
-      .replace(/\//g, "_")
-      .replace(/=+$/, "");
-  };
 
-  const decode = (value: string): string =>
-    new TextDecoder().decode(
-      Uint8Array.from(atob(value.replace(/-/g, "+").replace(/_/g, "/")), (c) =>
-        c.charCodeAt(0),
-      ),
-    );
-
-  onMount(() => {
-    const shared = new URLSearchParams(location.hash.slice(1)).get("code");
-    if (shared) {
-      try {
-        source = decode(shared);
-      } catch {
-        notice = "The shared link could not be read.";
-      }
+    function flash(text: string) {
+        notice = text;
+        setTimeout(() => (notice = ''), 1500);
     }
-    import("@farhnkrnapratma/pelers/lazy")
-      .then(async (lib) => {
-        await lib.load();
-        engine = lib;
-      })
-      .catch((error: unknown) => {
-        loadError = error instanceof Error ? error.message : String(error);
-      });
-  });
 
-  $effect(() => {
-    const lib = engine;
-    if (!lib) return;
-    const text = source;
-    const options = {
-      fontSize,
-      padding,
-      autoDirection,
-      ...(maxWidth > 0 ? { maxWidth } : {}),
-    };
-    const timer = setTimeout(() => {
-      try {
-        const started = performance.now();
-        const result = lib.render(text, options);
-        const elapsed = performance.now() - started;
-        svg = result.svg;
-        summary = `${result.type} · ${Math.round(result.width)} × ${Math.round(result.height)} · ${elapsed.toFixed(1)} ms`;
-        failure = null;
-      } catch (error) {
-        const { message, line, column, snippet } = error as Failure;
-        failure = { message, line, column, snippet };
-      }
-      history.replaceState(null, "", `#code=${encode(text)}`);
-    }, 120);
-    return () => clearTimeout(timer);
-  });
+    async function copy(text: string, done: string) {
+        try {
+            await navigator.clipboard.writeText(text);
+            flash(done);
+        } catch {
+            flash('Copying is not allowed here.');
+        }
+    }
 
-  const pickSample = () => {
-    if (sample) source = samples[sample as keyof typeof samples];
-  };
+    function download() {
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'diagram.svg';
+        link.click();
+        URL.revokeObjectURL(url);
+    }
 
-  const flash = (text: string) => {
-    notice = text;
-    setTimeout(() => (notice = ""), 1500);
-  };
-
-  const copySvg = async () => {
-    await navigator.clipboard?.writeText(svg);
-    flash("SVG copied");
-  };
-
-  const copyLink = async () => {
-    await navigator.clipboard?.writeText(location.href);
-    flash("Link copied");
-  };
-
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "diagram.svg";
-    link.click();
-    URL.revokeObjectURL(url);
-  };
+    const field = 'rounded-md border border-line bg-surface px-2 py-1';
+    const button =
+        'rounded-md border border-line px-2 py-1 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <svelte:head>
-  <title>Playground · Pelers</title>
-  <meta
-    name="description"
-    content="Render Mermaid diagrams to SVG in the browser with Pelers."
-  />
+    <title>{pageTitle('Playground')}</title>
+    <meta
+        name="description"
+        content="Render Mermaid diagrams to SVG in the browser with Pelers." />
+    <link
+        rel="canonical"
+        href="{siteUrl}/playground" />
 </svelte:head>
 
-<div class="doc-prose">
-  <h1>Pelers Playground</h1>
-  <p class="text-fg-muted">
-    Edit Mermaid text and see the SVG as you type. Everything runs in your
-    browser with the WebAssembly build of Pelers.
-  </p>
-</div>
-
-<div class="mt-6 flex flex-wrap items-end gap-4 text-sm">
-  <label class="flex flex-col gap-1">
-    <span class="text-fg-muted">Example</span>
-    <select
-      bind:value={sample}
-      onchange={pickSample}
-      class="border border-line bg-surface px-2 py-1"
-    >
-      <option value="">Choose a diagram type</option>
-      {#each sampleTypes as type (type)}
-        <option value={type}>{type}</option>
-      {/each}
-    </select>
-  </label>
-  <label class="flex flex-col gap-1">
-    <span class="text-fg-muted">Font size</span>
-    <input
-      type="number"
-      min="8"
-      max="40"
-      bind:value={fontSize}
-      class="w-20 border border-line bg-surface px-2 py-1"
-    />
-  </label>
-  <label class="flex flex-col gap-1">
-    <span class="text-fg-muted">Max width (0 = none)</span>
-    <input
-      type="number"
-      min="0"
-      step="40"
-      bind:value={maxWidth}
-      class="w-28 border border-line bg-surface px-2 py-1"
-    />
-  </label>
-  <label class="flex flex-col gap-1">
-    <span class="text-fg-muted">Padding</span>
-    <input
-      type="number"
-      min="0"
-      max="64"
-      bind:value={padding}
-      class="w-20 border border-line bg-surface px-2 py-1"
-    />
-  </label>
-  <label class="flex items-center gap-2 py-1">
-    <input type="checkbox" bind:checked={autoDirection} />
-    <span>Auto direction</span>
-  </label>
-  <label class="flex items-center gap-2 py-1">
-    <input type="checkbox" bind:checked={dark} />
-    <span>Dark theme</span>
-  </label>
-</div>
-
-<div class="mt-4 grid gap-4 lg:grid-cols-2">
-  <label class="flex flex-col gap-1">
-    <span class="text-sm text-fg-muted">Mermaid</span>
-    <textarea
-      bind:value={source}
-      spellcheck="false"
-      autocapitalize="off"
-      autocomplete="off"
-      rows="22"
-      class="w-full resize-y border border-line bg-surface p-3 font-mono text-code leading-relaxed"
-    ></textarea>
-  </label>
-
-  <section class="flex min-w-0 flex-col gap-2" aria-label="Preview">
-    <div class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="text-fg-muted" aria-live="polite"
-        >{engine ? summary : loadError || "Loading the renderer…"}</span
-      >
-      <span class="ml-auto flex gap-2">
-        <button
-          type="button"
-          onclick={copySvg}
-          disabled={!svg}
-          class="border border-line px-2 py-1 hover:bg-surface-subtle"
-          >Copy SVG</button
-        >
-        <button
-          type="button"
-          onclick={download}
-          disabled={!svg}
-          class="border border-line px-2 py-1 hover:bg-surface-subtle"
-          >Download</button
-        >
-        <button
-          type="button"
-          onclick={copyLink}
-          class="border border-line px-2 py-1 hover:bg-surface-subtle"
-          >Copy link</button
-        >
-      </span>
-    </div>
-    {#if notice}
-      <p class="text-sm text-fg-accent" role="status">{notice}</p>
-    {/if}
-    {#if failure}
-      <div
-        class="border border-line bg-surface-subtle p-3 text-sm"
-        role="alert"
-      >
-        <p class="font-semibold">
-          {failure.message}{#if failure.line}
-            <span class="font-normal text-fg-muted">
-              (line {failure.line}, column {failure.column})</span
-            >{/if}
+<PlaygroundShell
+    sourceLabel="Mermaid"
+    outputLabel="SVG"
+    storageKey="pelers-playground-split">
+    {#snippet header()}
+        <a
+            href="/"
+            aria-label="{siteName} home"
+            class="flex shrink-0 items-center"><Brand size="1.4em" /></a>
+        <h1 class="sr-only">{siteName} playground</h1>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <label class="flex items-center gap-1.5">
+                <span class="text-fg-muted">Example</span>
+                <select
+                    bind:value={sample}
+                    onchange={pickSample}
+                    class={field}>
+                    <option value="">Choose a type</option>
+                    {#each sampleTypes as type (type)}
+                        <option value={type}>{type}</option>
+                    {/each}
+                </select>
+            </label>
+            <label class="flex items-center gap-1.5">
+                <span class="text-fg-muted">Font size</span>
+                <input
+                    type="number"
+                    min="8"
+                    max="40"
+                    bind:value={fontSize}
+                    class="{field} w-16" />
+            </label>
+            <label class="flex items-center gap-1.5">
+                <span class="text-fg-muted">Max width</span>
+                <input
+                    type="number"
+                    min="0"
+                    step="40"
+                    bind:value={maxWidth}
+                    aria-describedby="max-width-hint"
+                    class="{field} w-20" />
+                <span
+                    id="max-width-hint"
+                    class="sr-only">0 means no limit</span>
+            </label>
+            <label class="flex items-center gap-1.5">
+                <span class="text-fg-muted">Padding</span>
+                <input
+                    type="number"
+                    min="0"
+                    max="64"
+                    bind:value={padding}
+                    class="{field} w-16" />
+            </label>
+            <label class="flex items-center gap-1.5">
+                <input
+                    type="checkbox"
+                    bind:checked={autoDirection} />
+                <span>Auto direction</span>
+            </label>
+        </div>
+        <div class="ml-auto flex gap-2 text-sm">
+            <button
+                type="button"
+                onclick={() => copy(svg, 'SVG copied')}
+                disabled={!svg}
+                class={button}>Copy SVG</button>
+            <button
+                type="button"
+                onclick={download}
+                disabled={!svg}
+                class={button}>Download</button>
+            <button
+                type="button"
+                onclick={() => copy(location.href, 'Link copied')}
+                class={button}>Copy link</button>
+        </div>
+    {/snippet}
+    {#snippet source()}
+        <CodeEditor
+            bind:value={code}
+            language="mermaid"
+            label="Mermaid source" />
+    {/snippet}
+    {#snippet output()}
+        <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+        <div
+            role="region"
+            aria-label="Rendered diagram"
+            tabindex="0"
+            class="preview flex min-h-0 flex-1 items-start justify-center overflow-auto p-4">
+            {@html svg}
+        </div>
+    {/snippet}
+    {#snippet status()}
+        <p class="truncate">
+            {notice || (engine ? summary : loadError || 'Loading the renderer…')}
         </p>
-        {#if failure.snippet}
-          <pre
-            class="mt-2 overflow-x-auto font-mono text-code">{failure.snippet}</pre>
+        {#if failure}
+            <div class="text-fg-danger">
+                {failure.message}{#if failure.line}
+                    (line {failure.line}, column {failure.column}){/if}
+                {#if failure.snippet}<pre class="mt-1 overflow-x-auto font-mono text-code">{failure.snippet}</pre>{/if}
+            </div>
         {/if}
-      </div>
-    {/if}
-    <div
-      class="preview flex min-h-80 items-start justify-center overflow-auto border border-line p-4"
-      class:preview-dark={dark}
-    >
-      {@html svg}
-    </div>
-  </section>
-</div>
+    {/snippet}
+</PlaygroundShell>
 
 <style>
-  .preview {
-    background: #fff;
-  }
+    .preview {
+        background: var(--color-canvas);
+    }
 
-  .preview-dark {
-    background: #1c1b1a;
-    --pelers-bg: #1c1b1a;
-    --pelers-fg: #f2f0e5;
-    --pelers-muted: #b7b5ac;
-    --pelers-line: #f2f0e5;
-    --pelers-surface: #2a2926;
-    --pelers-surface-alt: #343331;
-    --pelers-border: #575653;
-  }
+    :global(.dark) .preview {
+        --pelers-bg: #1c1b1a;
+        --pelers-fg: #f2f0e5;
+        --pelers-muted: #b7b5ac;
+        --pelers-line: #f2f0e5;
+        --pelers-surface: #2a2926;
+        --pelers-surface-alt: #343331;
+        --pelers-border: #575653;
+    }
 </style>

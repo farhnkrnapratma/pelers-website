@@ -1,37 +1,56 @@
 {
-  "name": "pelers-website",
-  "version": "0.1.0",
-  "private": true,
-  "license": "MIT OR Apache-2.0",
-  "type": "module",
-  "imports": {
-    "#lib/*": "./src/lib/*"
-  },
-  "scripts": {
-    "prepare": "svelte-kit sync",
-    "generate": "bun scripts/render-examples.ts",
-    "dev": "bun run generate && vite dev",
-    "build": "bun run generate && vite build",
-    "preview": "vite preview",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
-  },
-  "dependencies": {
-    "@farhnkrnapratma/pelers": "1.0.0-alpha4",
-    "highlight.js": "^11.12.0",
-    "marked": "^18.2.1"
-  },
-  "devDependencies": {
-    "@fontsource-variable/archivo": "^5.3.0",
-    "@fontsource-variable/lexend": "^5.3.0",
-    "@sveltejs/adapter-static": "^4.0.1",
-    "@sveltejs/kit": "^3.4.0",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.6",
-    "svelte": "^5.58.0",
-    "svelte-check": "^4.7.8",
-    "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
-    "vite": "^8.3.8"
-  }
+    "name": "pelers-website",
+    "version": "0.1.0",
+    "private": true,
+    "license": "MIT OR Apache-2.0",
+    "type": "module",
+    "imports": {
+        "#lib/*": "./src/lib/*"
+    },
+    "packageManager": "bun@1.4.5",
+    "scripts": {
+        "dev": "bun run generate && vite dev",
+        "build": "bun run generate && vite build",
+        "preview": "vite preview",
+        "generate": "bun scripts/generate.ts",
+        "check": "biome check && bun run typecheck",
+        "typecheck": "bun run generate && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+        "lint": "biome lint",
+        "format": "biome format --write",
+        "test": "bun run generate && bun tooling/coverage.ts --plain",
+        "coverage": "bun run generate && bun tooling/coverage.ts",
+        "deploy": "wrangler deploy",
+        "prepare": "svelte-kit sync && bash tooling/git-hooks/install.sh",
+        "test:e2e": "playwright test"
+    },
+    "dependencies": {
+        "@farhnkrnapratma/docs-ui": "^0.2.1",
+        "@farhnkrnapratma/pelers": "^1.0.0-alpha4",
+        "@mdrs/core": "^1.0.0-alpha4",
+        "@mdrs/dom": "^0.2.1",
+        "@mdrs/editor": "^0.2.1"
+    },
+    "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
+        "@biomejs/biome": "2.6.9",
+        "@commitlint/cli": "^21.2.4",
+        "@commitlint/config-conventional": "^21.2.4",
+        "@commitlint/types": "^21.2.3",
+        "@happy-dom/global-registrator": "^21.0.4",
+        "@playwright/test": "^1.65.1",
+        "@sveltejs/adapter-static": "^4.0.1",
+        "@sveltejs/kit": "^3.4.1",
+        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/bun": "1.4.5",
+        "@types/node": "^26.6.11",
+        "fallow": "^3.49.0",
+        "happy-dom": "^21.0.4",
+        "svelte": "^5.59.2",
+        "svelte-check": "^4.7.8",
+        "tailwindcss": "^4.3.5",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
+        "vite": "^8.4.0",
+        "wrangler": "^4.168.0"
+    }
 }

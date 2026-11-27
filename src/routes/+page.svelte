@@ -1,20 +1,27 @@
-<script lang="ts">
-  import { renderMarkdown, stripFrontmatter } from "#lib/markdown";
-  import { sources } from "#lib/content";
-  import examples from "#lib/generated/examples.json";
+<!--
+SPDX-FileCopyrightText: 2026 Farhan Kurnia Pratama
 
-  const doc = stripFrontmatter(sources.home);
-  const html = renderMarkdown(doc.body);
+SPDX-License-Identifier: MIT OR Apache-2.0
+-->
+
+<script lang="ts">
+    import Article from '#lib/Article.svelte';
+    import { site } from '#lib/pages.ts';
+    import { siteUrl } from '#lib/site.ts';
 </script>
 
 <svelte:head>
-  <title>{doc.title}</title>
-  <meta name="description" content={doc.description} />
+    <title>{site.home.title}</title>
+    <meta
+        name="description"
+        content={site.home.description} />
+    <link
+        rel="canonical"
+        href={siteUrl} />
 </svelte:head>
 
-<section class="doc-prose">
-  <div class="mb-8 border border-line bg-surface-subtle p-4">
-    {@html examples.homeExample}
-  </div>
-  {@html html}
-</section>
+<main
+    id="main"
+    class="mx-auto w-full max-w-4xl px-4 py-10">
+    <Article html={site.home.html} />
+</main>

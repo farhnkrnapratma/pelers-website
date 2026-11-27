@@ -1,30 +1,48 @@
+<!--
+SPDX-FileCopyrightText: 2026 Farhan Kurnia Pratama
+
+SPDX-License-Identifier: MIT OR Apache-2.0
+-->
+
 <script lang="ts">
-  import "../app.css";
-  import SiteHeader from "#lib/design/SiteHeader.svelte";
-  import SiteFooter from "#lib/design/SiteFooter.svelte";
-  import { onMount } from "svelte";
+    import '../app.css';
+    import { page } from '$app/state';
+    import SiteFooter from '@farhnkrnapratma/docs-ui/layout/SiteFooter.svelte';
+    import SiteHeader from '@farhnkrnapratma/docs-ui/layout/SiteHeader.svelte';
+    import SkipLink from '@farhnkrnapratma/docs-ui/components/SkipLink.svelte';
+    import { a11yStore } from '@farhnkrnapratma/docs-ui/stores/a11yStore.svelte.ts';
+    import { themeStore } from '@farhnkrnapratma/docs-ui/stores/themeStore.svelte.ts';
+    import Brand from '#lib/Brand.svelte';
+    import { footerLinks, headerLinks, siteName } from '#lib/site.ts';
 
-  let { children } = $props();
+    let { children } = $props();
 
-  onMount(() => {
-    const onClick = (event: MouseEvent) => {
-      const button = (event.target as HTMLElement).closest<HTMLElement>(
-        "[data-copy-code]",
-      );
-      if (!button) return;
-      navigator.clipboard?.writeText(button.dataset.copyCode ?? "");
-      button.textContent = "Copied";
-      setTimeout(() => (button.textContent = "Copy"), 1200);
-    };
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  });
+    $effect(() => {
+        const stopTheme = themeStore.init();
+        const stopA11y = a11yStore.init();
+        return () => {
+            stopTheme?.();
+            stopA11y?.();
+        };
+    });
+
+    const fullscreen = $derived(page.url.pathname.startsWith('/playground'));
 </script>
 
-<div class="flex min-h-screen flex-col">
-  <SiteHeader />
-  <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+<SkipLink />
+{#if fullscreen}
     {@render children()}
-  </main>
-  <SiteFooter />
-</div>
+{:else}
+    <div class="flex min-h-dvh flex-col">
+        <SiteHeader
+            homeLabel="{siteName} home"
+            links={headerLinks}
+            current={page.url.pathname}>
+            {#snippet brand()}<Brand size="1.6em" />{/snippet}
+        </SiteHeader>
+        <div class="flex-1">
+            {@render children()}
+        </div>
+        <SiteFooter links={footerLinks}>MIT OR Apache-2.0</SiteFooter>
+    </div>
+{/if}

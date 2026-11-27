@@ -1,0 +1,7 @@
+{
+    "$schema": "./node_modules/fallow/schema.json",
+    "duplicates": { "minOccurrences": 3 },
+    "ignoreUnresolvedImports": ["./%sveltekit.assets%/*", "%sveltekit.assets%/*"],
+    "rules": {},
+    "ignorePatterns": [".claude/**", ".agents/**", "src/lib/generated/**", "dist/**"]
+}
