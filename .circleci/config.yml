@@ -119,21 +119,6 @@ jobs:
                           bunx --no-install commitlint --from "$(git merge-base origin/main HEAD)" --to HEAD
                       fi
 
-    build:
-        executor: node-large
-        steps:
-            - checkout
-            - setup-bun
-            - restore_cache:
-                  keys:
-                      - bun-v1-{{ checksum "bun.lock" }}
-                      - bun-v1-
-            - run: bun install --frozen-lockfile
-            - run: bun run build
-            - persist_to_workspace:
-                  root: .
-                  paths: [dist]
-
     e2e:
         docker:
             - image: mcr.microsoft.com/playwright:v1.65.1-noble
@@ -142,10 +127,11 @@ jobs:
             - checkout
             - run: apt-get update -qq && apt-get install -y -qq unzip
             - setup-bun
-            - attach_workspace:
-                  at: .
             - run: bun install --frozen-lockfile
+            - run: bun run build
             - run: bun run test:e2e
+            - store_test_results:
+                  path: test-results
 
 workflows:
     ci:
@@ -156,6 +142,4 @@ workflows:
                   context: codecov
             - secrets
             - commitlint
-            - build
-            - e2e:
-                  requires: [build]
+            - e2e
