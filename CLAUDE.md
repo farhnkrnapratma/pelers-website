@@ -11,6 +11,10 @@ git-flow-next (`.gitflow`): `feature/*` and `bugfix/*` from `develop`; `release/
 - Coverage target is 99.999% of lines and functions for `src/lib` and `scripts` (`bun run coverage`); routes are covered by `e2e/`.
 - Write no comments in code.
 
+## Tasks
+
+Common tasks live in `run.toml` and run with [`run`](https://github.com/farhnkrnapratma/easyutils) from easyutils: `run --list` shows them (for example `run check`, `run test`, `run fmt`). Each target wraps the matching `package.json` script or tool command, so the underlying command still works on its own.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
