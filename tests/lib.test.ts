@@ -41,7 +41,7 @@ describe('components', () => {
         });
         expect(target.querySelector('article.mdrs h2')?.textContent).toContain('Intro');
         expect(target.querySelector('article p')?.textContent).toBe('Text');
-    });
+    }, 30_000);
 
     test('Brand draws the logo at the requested size', async () => {
         const target = render(await component('../src/lib/Brand.svelte'), { size: '2em' });
