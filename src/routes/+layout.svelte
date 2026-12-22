@@ -7,6 +7,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 <script lang="ts">
     import '../app.css';
     import { page } from '$app/state';
+    import { onMount } from 'svelte';
     import SiteFooter from '@farhnkrnapratma/docs-ui/layout/SiteFooter.svelte';
     import SiteHeader from '@farhnkrnapratma/docs-ui/layout/SiteHeader.svelte';
     import SkipLink from '@farhnkrnapratma/docs-ui/components/SkipLink.svelte';
@@ -17,7 +18,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
     let { children } = $props();
 
-    $effect(() => {
+    onMount(() => {
         const stopTheme = themeStore.init();
         const stopA11y = a11yStore.init();
         return () => {
