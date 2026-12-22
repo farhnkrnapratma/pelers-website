@@ -24,11 +24,11 @@
         "test:e2e": "playwright test"
     },
     "dependencies": {
-        "@farhnkrnapratma/docs-ui": "^0.2.1",
+        "@farhnkrnapratma/docs-ui": "^0.3.1",
         "@farhnkrnapratma/pelers": "^1.0.0-alpha4",
         "@mdrs/core": "^1.0.0-alpha6",
-        "@mdrs/dom": "^0.2.1",
-        "@mdrs/editor": "^0.2.1"
+        "@mdrs/dom": "^0.3.1",
+        "@mdrs/editor": "^0.3.1"
     },
     "devDependencies": {
         "@axe-core/playwright": "^4.14.1",
