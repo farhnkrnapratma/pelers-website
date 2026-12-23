@@ -5,7 +5,13 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 -->
 
 <script lang="ts">
+    import Checkbox from '@farhnkrnapratma/docs-ui/components/Checkbox.svelte';
+    import Dropdown from '@farhnkrnapratma/docs-ui/components/Dropdown.svelte';
+    import IconButton from '@farhnkrnapratma/docs-ui/components/IconButton.svelte';
+    import Input from '@farhnkrnapratma/docs-ui/components/Input.svelte';
     import PlaygroundShell from '@farhnkrnapratma/docs-ui/layout/PlaygroundShell.svelte';
+    import { Copy, Download, Link } from '@lucide/svelte';
+    import { replaceState } from '$app/navigation';
     import CodeEditor from '@mdrs/editor/CodeEditor.svelte';
     import { onMount } from 'svelte';
     import Brand from '#lib/Brand.svelte';
@@ -16,7 +22,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
     type Engine = { render: (source: string, options: object) => Rendered };
 
-    const sampleTypes = Object.keys(samples);
+    const sampleOptions = Object.keys(samples).map(type => ({ value: type, label: type }));
 
     let engine = $state<Engine>();
     let loadError = $state('');
@@ -61,7 +67,7 @@ SPDX-License-Identifier: MIT OR Apache-2.0
             } else {
                 failure = outcome.failure;
             }
-            history.replaceState(history.state, '', `#code=${encodeSource(text)}`);
+            replaceState(`#code=${encodeSource(text)}`, {});
         }, 120);
         return () => clearTimeout(timer);
     });
@@ -93,9 +99,6 @@ SPDX-License-Identifier: MIT OR Apache-2.0
         URL.revokeObjectURL(url);
     }
 
-    const field = 'rounded-md border border-line bg-surface px-2 py-1';
-    const button =
-        'rounded-md border border-line px-2 py-1 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50';
 </script>
 
 <svelte:head>
@@ -109,82 +112,80 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 </svelte:head>
 
 <PlaygroundShell
+    homeLabel="{siteName} home"
+    title="{siteName} playground"
     sourceLabel="Mermaid"
     outputLabel="SVG"
     storageKey="pelers-playground-split">
-    {#snippet header()}
-        <a
-            href="/"
-            aria-label="{siteName} home"
-            class="flex shrink-0 items-center"><Brand size="1.4em" /></a>
-        <h1 class="sr-only">{siteName} playground</h1>
-        <div class="flex flex-wrap items-center gap-3 text-sm">
-            <label class="flex items-center gap-1.5">
-                <span class="text-fg-muted">Example</span>
-                <select
-                    bind:value={sample}
-                    onchange={pickSample}
-                    class={field}>
-                    <option value="">Choose a type</option>
-                    {#each sampleTypes as type (type)}
-                        <option value={type}>{type}</option>
-                    {/each}
-                </select>
-            </label>
-            <label class="flex items-center gap-1.5">
-                <span class="text-fg-muted">Font size</span>
-                <input
-                    type="number"
-                    min="8"
-                    max="40"
-                    bind:value={fontSize}
-                    class="{field} w-16" />
-            </label>
-            <label class="flex items-center gap-1.5">
-                <span class="text-fg-muted">Max width</span>
-                <input
-                    type="number"
-                    min="0"
-                    step="40"
-                    bind:value={maxWidth}
-                    aria-describedby="max-width-hint"
-                    class="{field} w-20" />
-                <span
-                    id="max-width-hint"
-                    class="sr-only">0 means no limit</span>
-            </label>
-            <label class="flex items-center gap-1.5">
-                <span class="text-fg-muted">Padding</span>
-                <input
-                    type="number"
-                    min="0"
-                    max="64"
-                    bind:value={padding}
-                    class="{field} w-16" />
-            </label>
-            <label class="flex items-center gap-1.5">
-                <input
-                    type="checkbox"
-                    bind:checked={autoDirection} />
-                <span>Auto direction</span>
-            </label>
+    {#snippet brand()}<Brand size="1.6em" />{/snippet}
+    {#snippet options()}
+        <Dropdown
+            label="Example"
+            placeholder="Choose a type"
+            size="sm"
+            fullWidth
+            options={sampleOptions}
+            bind:value={sample}
+            onChange={pickSample} />
+        <div class="grid grid-cols-3 gap-2">
+            <Input
+                variant="floating"
+                type="number"
+                label="Font size"
+                min="8"
+                max="40"
+                bind:value={fontSize} />
+            <Input
+                variant="floating"
+                type="number"
+                label="Max width"
+                min="0"
+                step="40"
+                title="0 means no limit"
+                bind:value={maxWidth} />
+            <Input
+                variant="floating"
+                type="number"
+                label="Padding"
+                min="0"
+                max="64"
+                bind:value={padding} />
         </div>
-        <div class="ml-auto flex gap-2 text-sm">
-            <button
-                type="button"
-                onclick={() => copy(svg, 'SVG copied')}
-                disabled={!svg}
-                class={button}>Copy SVG</button>
-            <button
-                type="button"
-                onclick={download}
-                disabled={!svg}
-                class={button}>Download</button>
-            <button
-                type="button"
-                onclick={() => copy(location.href, 'Link copied')}
-                class={button}>Copy link</button>
-        </div>
+        <Checkbox
+            label="Auto direction"
+            bind:checked={autoDirection} />
+    {/snippet}
+    {#snippet actions()}
+        <IconButton
+            ariaLabel="Copy link"
+            tooltip="Copy link"
+            tooltipPlacement="bottom"
+            onclick={() => copy(location.href, 'Link copied')}>
+            <Link class="size-4" />
+        </IconButton>
+    {/snippet}
+    {#snippet outputActions()}
+        <IconButton
+            ariaLabel="Copy SVG"
+            tooltip="Copy SVG"
+            tooltipPlacement="bottom"
+            variant="ghost"
+            size="xs"
+            disabled={!svg}
+            onclick={() => copy(svg, 'SVG copied')}>
+            <Copy class="size-3.5" />
+        </IconButton>
+        <IconButton
+            ariaLabel="Download SVG"
+            tooltip="Download SVG"
+            tooltipPlacement="bottom"
+            tooltipAlign="right"
+            variant="ghost"
+            size="xs"
+            disabled={!svg}
+            onclick={download}>
+            <Download class="size-3.5" />
+        </IconButton>
     {/snippet}
     {#snippet source()}
         <CodeEditor
@@ -218,16 +219,14 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 <style>
     .preview {
-        background: var(--color-canvas);
-    }
-
-    :global(.dark) .preview {
-        --pelers-bg: #1c1b1a;
-        --pelers-fg: #f2f0e5;
-        --pelers-muted: #b7b5ac;
-        --pelers-line: #f2f0e5;
-        --pelers-surface: #2a2926;
-        --pelers-surface-alt: #343331;
-        --pelers-border: #575653;
+        background: var(--base00);
+        --pelers-bg: var(--base00);
+        --pelers-fg: var(--scheme-fg);
+        --pelers-muted: var(--scheme-fg-muted);
+        --pelers-line: var(--scheme-fg-secondary);
+        --pelers-surface: var(--scheme-surface-subtle);
+        --pelers-surface-alt: color-mix(in oklab, var(--scheme-fg) 10%, var(--base00));
+        --pelers-border: var(--base02);
+        --pelers-accent: var(--scheme-fg-accent);
     }
 </style>
