@@ -5,6 +5,7 @@
 node_modules
 .output
 .wrangler
+.cloudflare
 .svelte-kit
 build
 dist
