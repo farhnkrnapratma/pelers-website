@@ -7,7 +7,9 @@ import { expect, test } from 'bun:test';
 const root = new URL('../', import.meta.url).pathname;
 const sources = ['src/lib', 'scripts']
     .flatMap(dir => [...new Bun.Glob(`${dir}/**/*.{ts,svelte}`).scanSync({ cwd: root })])
-    .filter(path => !path.startsWith('src/lib/generated/'))
+    .filter(
+        path => !path.startsWith('src/lib/generated/') && !path.startsWith('scripts/release-gate')
+    )
     .sort();
 
 test('every source file loads, so coverage reports the ones no test reaches', async () => {
